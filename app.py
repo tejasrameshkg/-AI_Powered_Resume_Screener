@@ -205,53 +205,197 @@ def load_resumes_from_zip(uploaded_zip):
     return resumes, names
 
 
-st.set_page_config(page_title="Resume Screener Agent", layout="wide")
-st.title("Resume Screener Agent")
-st.write("This app takes a job description and a batch of resumes, ranks them, and produces a shortlist with explanations.")
+def run_app():
+    st.set_page_config(page_title="Resume Screener Agent", layout="wide")
 
-st.sidebar.header("Job Description")
-jd_text = st.sidebar.text_area("Paste or edit the job description")
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background: linear-gradient(135deg, #f5f7fb 0%, #e8eef7 45%, #dfe9f5 100%);
+        }
+        [data-testid="stSidebar"] {
+            background: rgba(7, 16, 30, 0.94);
+            border-right: 1px solid rgba(255,255,255,0.08);
+        }
+        .hero {
+            background: linear-gradient(135deg, rgba(37,99,235,0.16), rgba(14,165,233,0.14));
+            border: 1px solid rgba(15,23,42,0.08);
+            border-radius: 22px;
+            padding: 1.2rem 1.4rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.18);
+        }
+        .hero h1 {
+            color: #0f172a;
+            margin-bottom: 0.25rem;
+            font-size: 2.1rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .hero p {
+            color: #0f172a;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+        .pill {
+            display: inline-block;
+            padding: 0.32rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.14);
+            color: white;
+            font-size: 0.8rem;
+            margin-right: 0.4rem;
+            margin-top: 0.3rem;
+        }
+        .panel {
+            background: rgba(255,255,255,0.92);
+            border-radius: 16px;
+            padding: 1rem 1.1rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            margin-bottom: 0.9rem;
+        }
+        .panel h3 { margin-top: 0; color: #0f172a; }
+        .panel p { color: #334155; }
+        textarea, input, [data-testid="stTextInput"] > div > input, [data-testid="stTextArea"] textarea {
+            color: #0f172a !important;
+            background-color: #f8fafc !important;
+            border: 1px solid #94a3b8 !important;
+        }
+        div[data-testid="stButton"] > button {
+            background: linear-gradient(90deg, #2563eb, #0ea5e9);
+            color: white;
+            border: none;
+            border-radius: 999px;
+            padding: 0.45rem 1rem;
+        }
+        div[data-testid="stDownloadButton"] > button {
+            background: #111827;
+            color: white;
+            border-radius: 999px;
+            border: none;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
-st.sidebar.header("Upload Resumes")
-resume_files = st.sidebar.file_uploader("Upload PDF / DOCX / TXT files", type=["pdf", "docx", "txt"], accept_multiple_files=True)
-resume_zip = st.sidebar.file_uploader("Or upload a ZIP folder of resumes", type=["zip"])
+    st.markdown(
+        """
+        <div class="hero">
+            <h1>Resume Screener Agent</h1>
+            <p>Paste a job description, upload resumes, and get a ranked shortlist instantly.</p>
+            <span class="pill">TF-IDF ranking</span>
+            <span class="pill">Skill matching</span>
+            <span class="pill">CSV / JSON export</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-st.sidebar.markdown("---")
-st.sidebar.caption("Optional: set OPENAI_API_KEY in your environment for AI-generated explanations.")
+    col1, col2 = st.columns([1.35, 0.85])
+    with col1:
+        st.markdown(
+            """
+            <div class="panel">
+                <h3>What this agent does</h3>
+                <p>It reads your job description, evaluates uploaded resumes, and produces a ranked shortlist with match scores, skill overlap, and short reasoning.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with col2:
+        st.markdown(
+            """
+            <div class="panel">
+                <h3>Suggested workflow</h3>
+                <p>1. Paste a job description<br>2. Upload one or more resumes<br>3. Run the screening and review the ranked results</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-if st.sidebar.button("Run Screening"):
-    if not jd_text:
-        st.warning("Please provide a job description.")
-    elif not resume_files and not resume_zip:
-        st.warning("Please upload at least one resume or a ZIP file.")
-    else:
-        with st.spinner("Screening resumes..."):
-            resume_texts = []
-            candidate_names = []
+    st.sidebar.markdown(
+        """
+        <div class="panel" style="padding:0.75rem 0.9rem; margin-bottom:0.8rem;">
+            <h3 style="margin-bottom:0.2rem;">Screening Workspace</h3>
+            <p style="margin:0;">Use the controls below to build your shortlist.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-            for file in resume_files or []:
-                text = read_resume(file)
-                resume_texts.append(text or "")
-                candidate_names.append(file.name)
+    st.sidebar.header("Job Description")
+    jd_text = st.sidebar.text_area("Paste or edit the job description")
 
-            if resume_zip:
-                zip_texts, zip_names = load_resumes_from_zip(resume_zip)
-                resume_texts.extend(zip_texts)
-                candidate_names.extend(zip_names)
+    st.sidebar.header("Upload Resumes")
+    resume_files = st.sidebar.file_uploader("Upload PDF / DOCX / TXT files", type=["pdf", "docx", "txt"], accept_multiple_files=True)
+    resume_zip = st.sidebar.file_uploader("Or upload a ZIP folder of resumes", type=["zip"])
 
-            results_df = make_results(resume_texts, candidate_names, jd_text)
+    st.sidebar.markdown("---")
+    st.sidebar.caption("Optional: set OPENAI_API_KEY in your environment for AI-generated explanations.")
 
-        st.success("Screening complete")
-        st.dataframe(results_df, use_container_width=True)
+    if st.sidebar.button("Run Screening"):
+        if not jd_text:
+            st.warning("Please provide a job description.")
+        elif not resume_files and not resume_zip:
+            st.warning("Please upload at least one resume or a ZIP file.")
+        else:
+            with st.spinner("Screening resumes..."):
+                resume_texts = []
+                candidate_names = []
 
-        st.download_button("Download CSV", data=results_df.to_csv(index=False), file_name="resume_shortlist.csv", mime="text/csv")
-        st.download_button("Download JSON", data=json.dumps(results_df.to_dict(orient="records"), indent=2), file_name="resume_shortlist.json", mime="application/json")
+                for file in resume_files or []:
+                    text = read_resume(file)
+                    resume_texts.append(text or "")
+                    candidate_names.append(file.name)
 
-        with st.expander("How the scoring works"):
-            st.markdown("- TF-IDF similarity compares each resume to the job description.\n- Skill overlap boosts candidates with matching keywords.\n- Experience and education signals add a small bonus.\n- AI explanations are used when an OpenAI API key is provided.")
+                if resume_zip:
+                    zip_texts, zip_names = load_resumes_from_zip(resume_zip)
+                    resume_texts.extend(zip_texts)
+                    candidate_names.extend(zip_names)
 
-st.markdown("---")
-st.markdown("### Sample inputs")
-st.code("""Job description: Senior Data Analyst with Python, SQL, dashboards, and stakeholder communication.
+                results_df = make_results(resume_texts, candidate_names, jd_text)
 
-Resume sample: 5 years of analytics experience, Python, SQL, Power BI, and cross-team communication.""")
+            st.markdown("<div class='panel'>", unsafe_allow_html=True)
+            st.success("Screening complete")
+            summary_col1, summary_col2, summary_col3 = st.columns(3)
+            with summary_col1:
+                st.metric("Candidates Reviewed", len(results_df))
+            with summary_col2:
+                st.metric("Top Match", f"{results_df['Match Score (%)'].max():.1f}%")
+            with summary_col3:
+                st.metric("Avg. Score", f"{results_df['Match Score (%)'].mean():.1f}%")
+
+            if len(results_df) > 1:
+                chart_df = results_df[['Candidate Name', 'Match Score (%)']].copy()
+                chart_df = chart_df.sort_values('Match Score (%)', ascending=False)
+                st.bar_chart(chart_df.set_index('Candidate Name'))
+            st.dataframe(results_df, use_container_width=True)
+
+            c1, c2 = st.columns(2)
+            with c1:
+                st.download_button("Download CSV", data=results_df.to_csv(index=False), file_name="resume_shortlist.csv", mime="text/csv")
+            with c2:
+                st.download_button("Download JSON", data=json.dumps(results_df.to_dict(orient="records"), indent=2), file_name="resume_shortlist.json", mime="application/json")
+
+            with st.expander("How the scoring works"):
+                st.markdown("- TF-IDF similarity compares each resume to the job description.\n- Skill overlap boosts candidates with matching keywords.\n- Experience and education signals add a small bonus.\n- AI explanations are used when an OpenAI API key is provided.")
+            st.markdown("</div>", unsafe_allow_html=True)
+
+    st.markdown("---")
+    st.markdown(
+        """
+        <div class="panel">
+            <h3>Sample inputs</h3>
+            <pre>Job description: Senior Data Analyst with Python, SQL, dashboards, and stakeholder communication.
+
+Resume sample: 5 years of analytics experience, Python, SQL, Power BI, and cross-team communication.</pre>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+if __name__ == "__main__":
+    run_app()
